@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Stats</title>
+</head>
+<body>
+    <h2>Telegram Chat Analyzer</h2>
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <input type="file" name="file_input">
+        <input type="submit" value="Analyze">
+    </form>
+
+    {% if stats %}
+    <hr>
+    <h3>General Stats</h3>
+    <p>Total Messages: {{ stats.total_messages }}</p>
+    
+    {% if stats.most_active_day_overall %}
+    <p><strong>Peak Day Overall:</strong> {{ stats.most_active_day_overall.date }} ({{ stats.most_active_day_overall.count }} messages)</p>
+    {% endif %}
+
+    <h3>Peak Day Per Participant</h3>
+    <table border="1" cellpadding="5">
+        <tr><th>User</th><th>Most Active Date</th><th>Message Count</th></tr>
+        {% for user, data in stats.most_active_day_per_user.items() %}
+        <tr>
+            <td>{{ user }}</td>
+            <td>{{ data.date }}</td>
+            <td>{{ data.count }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h3>Activity Heatmap</h3>
+    <table border="1" cellpadding="2">
+        <tr>
+            <th>Day</th>
+            {% for h in range(24) %}<th>{{ h }}</th>{% endfor %}
+        </tr>
+        {% for d_idx in range(7) %}
+        <tr>
+            <td>{{ stats.day_names[d_idx] }}</td>
+            {% for h_idx in range(24) %}
+                {% set count = stats.heatmap[d_idx][h_idx] %}
+                {% set intensity = (count / stats.max_heat) if stats.max_heat > 0 else 0 %}
+                <td style="background-color: rgba(0, 136, 204, {{ intensity }}); text-align: center;">
+                    {{ count if count > 0 else "" }}
+                </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h3>Average Message Length</h3>
+    <table border="1" cellpadding="5">
+        <tr><th>User</th><th>Avg Chars</th></tr>
+        {% for user, len in stats.avg_message_length.items() %}
+        <tr><td>{{ user }}</td><td>{{ len }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h3>Top Words (length >= 4)</h3>
+    {% for user, words in stats.top_words.items() %}
+        <p>{{ user }}: 
+        {% for word, count in words %}
+            {{ word }} ({{ count }}){% if not loop.last %}, {% endif %}
+        {% endfor %}
+        </p>
+    {% endfor %}
+
+    <h3>Media Counts</h3>
+    {% for media, data in stats.media_stats.items() %}
+        <h4>{{ media }} (Total: {{ data.total }})</h4>
+        <ul>
+            {% for user, count in data.by_user.items() %}
+            <li>{{ user }}: {{ count }}</li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+    {% endif %}
+</body>
+</html>
